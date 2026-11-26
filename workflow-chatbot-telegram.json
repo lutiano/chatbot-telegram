@@ -1,0 +1,573 @@
+{
+  "name": "Chatbot Telegram - Clima com IA",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1328,
+        -336
+      ],
+      "id": "1694c836-3c8d-40c7-af06-c833767c4b43",
+      "name": "Telegram Trigger",
+      "webhookId": "58971a1f-5c95-485c-b19d-dde4b537f071"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "913fb2ed-7e30-4699-9cec-c6b639c2f2ab",
+              "name": "queue",
+              "value": "={{ $json.message.text.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s*,\\s*/g, ',').replace(/,br$/i, '') + ',br' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        -320
+      ],
+      "id": "34ce7943-098a-45a8-8844-0be2f018ded5",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue }}"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "pt_br"
+            },
+            {
+              "name": "appid",
+              "value": "={{ $env.OPENWEATHER_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -528,
+        -320
+      ],
+      "id": "c7a11046-93a7-404b-9b64-e53624d53c82",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "29de6929-ba54-4e8e-aa8b-5f10f52e2d6c",
+              "name": "cidade",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "d47c5fa6-16c3-4ea4-b4d8-696f84258b8a",
+              "name": "temperatura",
+              "value": "={{ Math.round($json.body.main.temp) }}",
+              "type": "number"
+            },
+            {
+              "id": "4167077d-003c-4f35-b7c7-c1a2301e5a65",
+              "name": "descricao",
+              "value": "={{ $json.body.weather[0].description.charAt(0).toUpperCase() + $json.body.weather[0].description.slice(1) }}",
+              "type": "string"
+            },
+            {
+              "id": "1db001a6-59f2-46cf-b39a-1c8e3697c5d6",
+              "name": "icone",
+              "value": "={{ ({\n  '01d': '☀️', '01n': '🌙',\n  '02d': '🌤️', '02n': '☁️',\n  '03d': '⛅', '03n': '☁️',\n  '04d': '☁️', '04n': '☁️',\n  '09d': '🌧️', '09n': '🌧️',\n  '10d': '🌦️', '10n': '🌧️',\n  '11d': '⛈️', '11n': '⛈️',\n  '13d': '❄️', '13n': '❄️',\n  '50d': '🌫️', '50n': '🌫️'\n})[$json.body.weather[0].icon] || '🌡️' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": "=",
+        "include": "=all",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -96,
+        -464
+      ],
+      "id": "da9af2c0-4915-4377-97d4-ceb862beaf26",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4c1dc8f3-c52a-4bb3-a6eb-0fdb3287b03f",
+              "leftValue": "={{ $json.statusCode === 200 && typeof $json.body?.main?.temp === 'number' && Boolean($json.body?.name) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -304,
+        -320
+      ],
+      "id": "1649f2ed-8ad7-422e-95a0-4f290f844b6e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "02c33555-cb40-4b8c-8517-f57ac2744121",
+              "name": "message",
+              "value": "={{ $json.icone + ' A temperatura em ' + $json.cidade + ' é de ' + $json.temperatura + '°C. ' + $json.descricao + '.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        112,
+        -464
+      ],
+      "id": "161cac05-e55c-4c90-aa81-833ceca15c83",
+      "name": "Preparar Mensagem de Sucesso"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        -288
+      ],
+      "id": "6b53ad2c-8a04-4d04-92b4-8650321d5462",
+      "name": "Send a text message",
+      "webhookId": "5cbe3f4a-de2d-4c9b-98d8-bfcebee33c08"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f34c9aeb-a947-4721-ab26-3cc333b56495",
+              "name": "message",
+              "value": "❌ Cidade não encontrada. Use o formato Cidade,UF,BR (ex.: São Paulo,SP,BR).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -96,
+        -224
+      ],
+      "id": "cbce7642-c889-4aff-a1e8-406de1487062",
+      "name": "Preparar Mensagem de Erro"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        -224
+      ],
+      "id": "24bb0469-1f36-4d49-b38a-8f03e2cb6c1b",
+      "name": "Send a text message1",
+      "webhookId": "52e632f4-1e56-4924-aa25-8f23379a02cb"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=\n{{ `Você é um assistente meteorológico simpático, comunicativo e levemente descontraído.\n\nDados fornecidos pela OpenWeather:\nCidade: ${$json.cidade}\nTemperatura: ${$json.temperatura}°C\nCondição: ${$json.descricao}\nÍcone: ${$json.icone}\n\nCrie uma mensagem meteorológica agradável, natural e com personalidade.\n\nRegras:\n- Utilize uma ou duas frases curtas.\n- Preserve exatamente o nome da cidade e a temperatura.\n- Mantenha o ícone informado no início.\n- Pode usar uma metáfora leve relacionada ao clima.\n- Não invente previsões ou dados adicionais.\n- Não utilize Markdown.\n- Responda em português brasileiro.\n- Retorne exclusivamente um JSON válido no formato:\n{\"message\":\"texto gerado\",\"ok\":true}` }}\n"
+            }
+          ]
+        },
+        "jsonOutput": "=",
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        -576
+      ],
+      "id": "3445b03c-e30c-4682-a4fc-4242d939e413",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst dados = $input.item.json;\n\nconst mensagem = `${dados.icone} A temperatura em ${dados.cidade} é de ${dados.temperatura}°C. ${dados.descricao}.`;\n\nreturn {\n  json: {\n    ...dados,\n    message: mensagem,\n    ok: true,\n    usarGemini: false\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -464
+      ],
+      "id": "c462f2c6-3f02-4fcf-9bca-e83dbb79672f",
+      "name": "Fallback - Mensagem Determinística"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f4356353-7465-48f6-8558-897e4c225364",
+              "leftValue": "={{ $json.usarGemini }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        528,
+        -464
+      ],
+      "id": "6df2d1e0-c080-4be3-b406-13458385afdd",
+      "name": "IF - Usar Gemini?"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst dados = $('Fallback - Mensagem Determinística').first().json;\n\nconst entrada = $input.item.json;\n\n// Começamos sempre com a resposta segura.\nlet mensagem = dados.message;\nlet origem = 'fallback';\n\ntry {\n  // Recupera o texto produzido pelo Gemini.\n  const texto = entrada.content?.parts?.[0]?.text;\n\n  if (typeof texto === 'string') {\n    // Converte a string em objeto JSON.\n    const resposta = JSON.parse(texto);\n\n    // Valida o formato e os dados principais.\n    if (\n      resposta.ok === true &&\n      typeof resposta.message === 'string' &&\n      resposta.message.trim().length > 0 &&\n      resposta.message.includes(dados.cidade) &&\n      resposta.message.includes(`${dados.temperatura}°C`)\n    ) {\n      mensagem = resposta.message.trim();\n      origem = 'gemini';\n    }\n  }\n} catch (erro) {\n  // Se o Gemini falhar ou devolver JSON inválido,\n  // mantemos a mensagem determinística.\n}\n\nreturn {\n  json: {\n    ...dados,\n    message: mensagem,\n    ok: true,\n    origem: origem\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -576
+      ],
+      "id": "e3d3504a-e3b8-4561-80ce-50cf3eb87da3",
+      "name": "Validar Resposta Gemini"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2d77cc93-aa77-45e5-b920-767e9879147b",
+              "leftValue": "={{ ($json.message?.text ?? '').trim() === '/start' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1152,
+        -336
+      ],
+      "id": "4ed2bdba-089a-4d49-b0b1-96ebc8a2cba2",
+      "name": "Verifica Start"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "=\n{{ [\n  '🌤️ <b>BEM-VINDO AO CLIMABOT!</b>',\n  '',\n  'Olá! 👋 Sou seu assistente meteorológico e estou aqui para informar o clima atual das cidades brasileiras. 🇧🇷',\n  '',\n  '📍 <b>COMO UTILIZAR</b>',\n  '',\n  'Basta enviar o nome da cidade e a sigla do estado, separados por vírgula.',\n  '',\n  '<b>Exemplos:</b>',\n  '• <code>Porto Alegre,RS</code>',\n  '• <code>São Paulo,SP</code>',\n  '• <code>Florianópolis,SC</code>',\n  '',\n  '🌡️ <b>O QUE VOCÊ VAI RECEBER?</b>',\n  '',\n  '✅ Temperatura atual em °C',\n  '✅ Condição do tempo',\n  '✅ Emoji que representa o clima',\n  '',\n  '💡 <b>DICA:</b> Não é necessário informar o país. Eu já considero o Brasil automaticamente!',\n  '',\n  '🚀 <b>VAMOS COMEÇAR?</b>',\n  '',\n  'Envie sua primeira cidade e descubra como está o tempo por lá!'\n].join('\\n') }}\n",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -944,
+        -432
+      ],
+      "id": "d7e279cf-ecf6-4220-adf2-34fa3eb493f8",
+      "name": "Telegram - Boas-vindas",
+      "webhookId": "e99bd6bf-e42e-422a-81a7-370ab6d61011"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Verifica Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar Mensagem de Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Preparar Mensagem de Sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Mensagem de Sucesso": {
+      "main": [
+        [
+          {
+            "node": "Fallback - Mensagem Determinística",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Mensagem de Erro": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback - Mensagem Determinística": {
+      "main": [
+        [
+          {
+            "node": "IF - Usar Gemini?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Usar Gemini?": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Validar Resposta Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validar Resposta Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Resposta Gemini": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Start": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Boas-vindas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c504ec0a-63ed-405d-aa2f-6a69846c2950",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6f9dfa4322b627ccc399ef7f20397874d536be45c8b0e5222fbcb0ac66770767"
+  },
+  "nodeGroups": [],
+  "id": "auYXzTYMq99PJZ8l",
+  "tags": []
+}
