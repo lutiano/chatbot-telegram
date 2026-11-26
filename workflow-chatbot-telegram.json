@@ -564,8 +564,7 @@
   },
   "versionId": "c504ec0a-63ed-405d-aa2f-6a69846c2950",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "6f9dfa4322b627ccc399ef7f20397874d536be45c8b0e5222fbcb0ac66770767"
+    "templateCredsSetupCompleted": true
   },
   "nodeGroups": [],
   "id": "auYXzTYMq99PJZ8l",
